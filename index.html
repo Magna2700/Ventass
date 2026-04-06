@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Ventas</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#a855f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ventas">
+<link rel="icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a0d2e;
+    --surface: #241340;
+    --card: #2d1a4e;
+    --border: #4a2d6e;
+    --accent: #c084fc;
+    --green-bg: #3d0a2e;
+    --red-bg: #2d0a1a;
+    --text: #f5e6ff;
+    --muted: #b088cc;
+    --gold: #e879f9;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 32px;
+  }
+
+  header {
+    background: linear-gradient(135deg, #2d1a4e 0%, #1a0d2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    background: linear-gradient(135deg, #f472b6, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  header span {
+    font-size: 0.78rem;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+
+  main { padding: 24px 16px; max-width: 900px; margin: 0 auto; }
+
+  .resumen {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    transition: transform 0.2s;
+  }
+  .stat:hover { transform: translateY(-2px); }
+  .stat.full { grid-column: 1 / -1; }
+
+  .stat label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .stat .val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    color: var(--text);
+  }
+
+  .stat.green { border-color: #7e2257; background: var(--green-bg); }
+  .stat.green .val { color: #f472b6; }
+  .stat.red { border-color: #7f1d3a; background: var(--red-bg); }
+  .stat.red .val { color: #fb7185; }
+  .stat.gold { border-color: #7e22ce; background: #1e0938; }
+  .stat.gold .val { color: #e879f9; }
+
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 28px 0;
+  }
+
+  .form-card h2 {
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 16px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+
+  .field label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .field input, .field select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(192,132,252,0.15);
+  }
+
+  .field select option { background: var(--surface); }
+
+  .total-preview {
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 0.92rem;
+    color: var(--gold);
+    font-weight: 600;
+    font-family: 'DM Serif Display', serif;
+  }
+
+  .btn-add {
+    width: 100%;
+    padding: 13px;
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .btn-add:hover { opacity: 0.92; transform: translateY(-1px); }
+  .btn-add:active { transform: scale(0.98); }
+
+  .table-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+
+  .table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-header h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+  }
+
+  .count-badge {
+    background: #a855f7;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 20px;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .empty .icon { font-size: 2.5rem; margin-bottom: 10px; }
+
+  .venta-item {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    animation: slideIn 0.25s ease;
+  }
+  .venta-item:last-child { border-bottom: none; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .venta-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+
+  .venta-nombre { font-weight: 600; font-size: 0.97rem; }
+  .venta-producto { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+
+  .estado-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 4px 12px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform 0.15s;
+    white-space: nowrap;
+  }
+  .estado-badge:active { transform: scale(0.95); }
+  .estado-entregado { background: #3d0a2e; color: #f472b6; border: 1px solid #7e2257; }
+  .estado-pendiente { background: #2d0a1a; color: #fb7185; border: 1px solid #7f1d3a; }
+
+  .venta-nums {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+
+  .num-item { display: flex; flex-direction: column; gap: 1px; }
+  .num-label { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+  .num-val { color: var(--text); font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
+  .num-val.total { color: var(--gold); }
+
+  .btn-del {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: color 0.2s, background 0.2s;
+    margin-top: 4px;
+  }
+  .btn-del:hover { color: #fb7185; background: var(--red-bg); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #2d1a4e;
+    border: 1px solid #7e22ce;
+    color: #e879f9;
+    padding: 10px 22px;
+    border-radius: 30px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    z-index: 999;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (min-width: 600px) {
+    .resumen { grid-template-columns: repeat(4, 1fr); }
+    .stat.full { grid-column: auto; }
+    .form-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📋 Registro de Ventas</h1>
+  <span id="fecha"></span>
+</header>
+
+<main>
+
+  <!-- FORMULARIO -->
+  <div class="form-card">
+    <h2>+ Nueva Venta</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label>Nombre</label>
+        <input type="text" id="f-nombre" placeholder="Cliente...">
+      </div>
+      <div class="field">
+        <label>Producto</label>
+        <input type="text" id="f-producto" placeholder="Artículo...">
+      </div>
+      <div class="field">
+        <label>Precio Unitario</label>
+        <input type="number" id="f-precio" placeholder="0.00" min="0">
+      </div>
+      <div class="field">
+        <label>Cantidad</label>
+        <input type="number" id="f-cantidad" placeholder="1" min="1" value="1">
+      </div>
+      <div class="field">
+        <label>Seña</label>
+        <input type="number" id="f-senia" placeholder="0.00" min="0">
+      </div>
+      <div class="field">
+        <label>Total a Cobrar</label>
+        <div class="total-preview" id="preview">$0,00</div>
+      </div>
+      <div class="field">
+        <label>Estado</label>
+        <select id="f-estado">
+          <option value="Pendiente">🔴 Pendiente</option>
+          <option value="Entregado">✅ Entregado</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-add" onclick="agregarVenta()">Agregar Venta</button>
+  </div>
+
+  <!-- LISTA -->
+  <div class="table-card">
+    <div class="table-header">
+      <h2>Ventas</h2>
+      <span class="count-badge" id="count">0</span>
+    </div>
+    <div id="lista">
+      <div class="empty">
+        <div class="icon">🛒</div>
+        Todavía no hay ventas registradas
+      </div>
+    </div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="resumen">
+    <div class="stat gold full" id="s-total">
+      <label>💰 Total Facturado</label>
+      <div class="val">$0,00</div>
+    </div>
+    <div class="stat" id="s-senias">
+      <label>📥 Total Señas</label>
+      <div class="val">$0,00</div>
+    </div>
+    <div class="stat" id="s-pendiente">
+      <label>⏳ Por Cobrar</label>
+      <div class="val">$0,00</div>
+    </div>
+    <div class="stat green" id="s-entregados">
+      <label>✅ Entregados</label>
+      <div class="val">0</div>
+    </div>
+    <div class="stat red" id="s-pendientes">
+      <label>🔴 Pendientes</label>
+      <div class="val">0</div>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // Cargar datos guardados
+  let ventas = [];
+  try { ventas = JSON.parse(localStorage.getItem('ventas-data') || '[]'); } catch(e) {}
+
+  document.getElementById('fecha').textContent = new Date().toLocaleDateString('es-AR', {day:'2-digit', month:'short', year:'numeric'});
+
+  ['f-precio','f-cantidad','f-senia'].forEach(id => {
+    document.getElementById(id).addEventListener('input', actualizarPreview);
+  });
+
+  function actualizarPreview() {
+    const p = parseFloat(document.getElementById('f-precio').value) || 0;
+    const c = parseFloat(document.getElementById('f-cantidad').value) || 1;
+    const s = parseFloat(document.getElementById('f-senia').value) || 0;
+    document.getElementById('preview').textContent = formatPeso((p * c) - s);
+  }
+
+  function formatPeso(n) {
+    return '$' + n.toLocaleString('es-AR', {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+
+  function guardar() {
+    try { localStorage.setItem('ventas-data', JSON.stringify(ventas)); } catch(e) {}
+  }
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function agregarVenta() {
+    const nombre   = document.getElementById('f-nombre').value.trim();
+    const producto = document.getElementById('f-producto').value.trim();
+    const precioU  = parseFloat(document.getElementById('f-precio').value) || 0;
+    const cantidad = parseInt(document.getElementById('f-cantidad').value) || 1;
+    const senia    = parseFloat(document.getElementById('f-senia').value) || 0;
+    const estado   = document.getElementById('f-estado').value;
+    const fecha    = new Date().toLocaleDateString('es-AR', {day:'2-digit', month:'short', year:'numeric'});
+
+    if (!nombre || !producto || precioU <= 0) {
+      toast('⚠️ Completá Nombre, Producto y Precio');
+      return;
+    }
+
+    const precio = precioU * cantidad;
+    ventas.unshift({ id: Date.now(), nombre, producto, precioU, cantidad, precio, senia, estado, fecha });
+    guardar();
+    limpiarForm();
+    render();
+    toast('✅ Venta guardada');
+  }
+
+  function toggleEstado(id) {
+    const v = ventas.find(x => x.id === id);
+    if (v) {
+      v.estado = v.estado === 'Entregado' ? 'Pendiente' : 'Entregado';
+      guardar();
+      render();
+    }
+  }
+
+  function eliminar(id) {
+    ventas = ventas.filter(x => x.id !== id);
+    guardar();
+    render();
+    toast('🗑 Venta eliminada');
+  }
+
+  function limpiarForm() {
+    ['f-nombre','f-producto','f-precio','f-senia'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-cantidad').value = '1';
+    document.getElementById('f-estado').value = 'Pendiente';
+    document.getElementById('preview').textContent = '$0,00';
+  }
+
+  function render() {
+    const lista = document.getElementById('lista');
+    if (ventas.length === 0) {
+      lista.innerHTML = `<div class="empty"><div class="icon">🛒</div>Todavía no hay ventas registradas</div>`;
+    } else {
+      lista.innerHTML = ventas.map(v => {
+        const total = v.precio - v.senia;
+        const esEntregado = v.estado === 'Entregado';
+        return `
+        <div class="venta-item">
+          <div class="venta-top">
+            <div>
+              <div class="venta-nombre">${v.nombre}</div>
+              <div class="venta-producto">${v.producto}</div>
+              <div style="font-size:0.72rem;color:var(--muted);margin-top:3px">📅 ${v.fecha}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+              <button class="estado-badge ${esEntregado ? 'estado-entregado' : 'estado-pendiente'}"
+                onclick="toggleEstado(${v.id})">
+                ${esEntregado ? '✅ Entregado' : '🔴 Pendiente'}
+              </button>
+              <button class="btn-del" onclick="eliminar(${v.id})">🗑</button>
+            </div>
+          </div>
+          <div class="venta-nums">
+            <div class="num-item">
+              <span class="num-label">P. Unit.</span>
+              <span class="num-val">${formatPeso(v.precioU)}</span>
+            </div>
+            <div class="num-item">
+              <span class="num-label">Cant.</span>
+              <span class="num-val">${v.cantidad}</span>
+            </div>
+            <div class="num-item">
+              <span class="num-label">Subtotal</span>
+              <span class="num-val">${formatPeso(v.precio)}</span>
+            </div>
+            <div class="num-item">
+              <span class="num-label">Seña</span>
+              <span class="num-val">${formatPeso(v.senia)}</span>
+            </div>
+            <div class="num-item">
+              <span class="num-label">Total</span>
+              <span class="num-val total">${formatPeso(total)}</span>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    const totalVentas = ventas.reduce((a,v) => a + v.precio, 0);
+    const totalSenias = ventas.reduce((a,v) => a + v.senia, 0);
+    const totalCobrar = ventas.reduce((a,v) => a + (v.precio - v.senia), 0);
+    const entregados  = ventas.filter(v => v.estado === 'Entregado').length;
+    const pendientes  = ventas.filter(v => v.estado === 'Pendiente').length;
+
+    document.querySelector('#s-total .val').textContent     = formatPeso(totalVentas);
+    document.querySelector('#s-senias .val').textContent    = formatPeso(totalSenias);
+    document.querySelector('#s-pendiente .val').textContent = formatPeso(totalCobrar);
+    document.querySelector('#s-entregados .val').textContent= entregados;
+    document.querySelector('#s-pendientes .val').textContent= pendientes;
+    document.getElementById('count').textContent            = ventas.length;
+  }
+
+  // Registrar Service Worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  render();
+</script>
+</body>
+</html>
